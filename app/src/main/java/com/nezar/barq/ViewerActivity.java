@@ -102,13 +102,14 @@ public class ViewerActivity extends Activity {
             try (Socket s = new Socket()) {
                 socket = s;
                 s.connect(new InetSocketAddress(host, CameraActivity.PORT), 5000);
-                s.setSoTimeout(15000);
-                Secure.Link link = Secure.client(s, code);
-                if (link == null) {
+                DataOutputStream o = new DataOutputStream(s.getOutputStream());
+                DataInputStream in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
+                o.writeUTF(code);
+                o.flush();
+                if (!in.readBoolean()) {
                     end = "الرمز خاطئ";
                 } else {
-                    DataInputStream in = link.in;
-                    out = link.out;
+                    out = o;
                     s.setSoTimeout(20000);
                     runOnUiThread(() -> info.setText("🔴 مباشر"));
                     while (true) {
