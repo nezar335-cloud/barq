@@ -6,7 +6,10 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.ResolveInfo;
+import android.content.res.ColorStateList;
 import android.database.Cursor;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -16,6 +19,7 @@ import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.text.InputType;
+import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.MimeTypeMap;
@@ -28,6 +32,8 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     private static final int PORT = 8989, FIND_PORT = 8990, PICK = 1;
+    private static final int BG = 0xFF0B1016, CARD = 0xFF151E2A, GREEN = 0xFF2FD3A3,
+            BLUE = 0xFF4C8DFF, DARK = 0xFF04241A, MUTED = 0xFF8B9BAD;
     private static final String[] AZKAR = {"سبحان الله", "الحمد لله", "لا إله إلا الله", "الله أكبر",
             "أستغفر الله", "سبحان الله وبحمده", "اللهم صلِّ وسلم على نبينا محمد"};
 
@@ -56,34 +62,93 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        root.setPadding(40, 80, 40, 40);
-        text(root, "⚡ برق", 30);
-        sendButton = button(root, "⬆ إرسال", this::chooseReceiver);
-        receiveButton = button(root, "⬇ استقبال", this::receive);
-        button(root, "📱 التطبيقات", this::pickApps);
-        button(root, "🖼 الصور", () -> pick("image/*"));
-        button(root, "🎬 الفيديو", () -> pick("video/*"));
-        button(root, "🎵 الصوت", () -> pick("audio/*"));
-        button(root, "📁 الملفات", () -> pick("*/*"));
-        button(root, "مسح التحديد", () -> { if (!busy) { items.clear(); showSelected(); } });
-        button(root, "🕘 السجل", () -> new AlertDialog.Builder(this).setTitle("السجل")
+        root.setPadding(dp(16), dp(20), dp(16), dp(24));
+
+        text(root, "⚡ برق", 32).setTextColor(Color.WHITE);
+        text(root, "شارك ملفاتك بدون إنترنت", 14).setTextColor(MUTED);
+
+        LinearLayout main = row(root);
+        sendButton = tile(main, "⬆\nإرسال", GREEN, DARK, 22, 130, this::chooseReceiver);
+        receiveButton = tile(main, "⬇\nاستقبال", BLUE, Color.WHITE, 22, 130, this::receive);
+
+        LinearLayout one = row(root);
+        tile(one, "📱\nالتطبيقات", CARD, Color.WHITE, 15, 96, this::pickApps);
+        tile(one, "🖼\nالصور", CARD, Color.WHITE, 15, 96, () -> pick("image/*"));
+        tile(one, "🎬\nالفيديو", CARD, Color.WHITE, 15, 96, () -> pick("video/*"));
+        LinearLayout two = row(root);
+        tile(two, "🎵\nالصوت", CARD, Color.WHITE, 15, 96, () -> pick("audio/*"));
+        tile(two, "📁\nالملفات", CARD, Color.WHITE, 15, 96, () -> pick("*/*"));
+        tile(two, "🕘\nالسجل", CARD, Color.WHITE, 15, 96, () -> new AlertDialog.Builder(this).setTitle("السجل")
                 .setMessage(getPreferences(MODE_PRIVATE).getString("history", "لا يوجد شيء بعد"))
                 .setPositiveButton("إغلاق", null).show());
-        selected = text(root, "", 16);
-        status = text(root, "", 18);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(12), dp(16), dp(12));
+        card.setBackground(shape(CARD));
+        LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(-1, -2);
+        wide.setMargins(dp(4), dp(10), dp(4), dp(10));
+        root.addView(card, wide);
+        selected = text(card, "", 16);
+        selected.setTextColor(Color.WHITE);
+        button(card, "مسح التحديد", () -> { if (!busy) { items.clear(); showSelected(); } });
+
+        status = text(root, "", 20);
+        status.setTextColor(Color.WHITE);
+        status.setGravity(Gravity.CENTER);
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(1000);
+        bar.setProgressTintList(ColorStateList.valueOf(GREEN));
         root.addView(bar);
         zikr = text(root, "", 22);
+        zikr.setTextColor(GREEN);
+        zikr.setGravity(Gravity.CENTER);
         cancelButton = button(root, "إلغاء", this::cancel);
         cancelButton.setEnabled(false);
+
         ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(BG);
+        scroll.setFillViewport(true);
         scroll.addView(root);
         setContentView(scroll);
         showSelected();
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private GradientDrawable shape(int color) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(20));
+        return d;
+    }
+
+    private LinearLayout row(LinearLayout root) {
+        LinearLayout r = new LinearLayout(this);
+        root.addView(r);
+        return r;
+    }
+
+    private Button tile(LinearLayout row, String s, int color, int textColor, int size, int height, Runnable action) {
+        Button b = new Button(this);
+        b.setText(s);
+        b.setAllCaps(false);
+        b.setTextSize(size);
+        b.setTextColor(textColor);
+        b.setBackground(shape(color));
+        b.setStateListAnimator(null);
+        b.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(height), 1);
+        p.setMargins(dp(4), dp(4), dp(4), dp(4));
+        row.addView(b, p);
+        return b;
     }
 
     private TextView text(LinearLayout root, String s, int size) {
@@ -98,8 +163,14 @@ public class MainActivity extends Activity {
     private Button button(LinearLayout root, String s, Runnable action) {
         Button b = new Button(this);
         b.setText(s);
+        b.setAllCaps(false);
+        b.setTextColor(Color.WHITE);
+        b.setBackground(shape(0xFF243142));
+        b.setStateListAnimator(null);
         b.setOnClickListener(v -> action.run());
-        root.addView(b);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(48));
+        p.setMargins(dp(4), dp(6), dp(4), dp(6));
+        root.addView(b, p);
         return b;
     }
 
