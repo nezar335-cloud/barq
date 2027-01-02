@@ -6,8 +6,13 @@ android {
         applicationId 'com.nezar.barq'
         minSdk 24
         targetSdk 34
-        versionCode 6
-        versionName '0.6'
+        versionCode 7
+        versionName '0.7'
     }
 }
-dependencies { implementation 'com.journeyapps:zxing-android-embedded:4.3.0' }
+dependencies {
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+    // the scanner uses these but does not pull them in itself
+    implementation 'androidx.core:core:1.6.0'
+    implementation 'androidx.fragment:fragment:1.3.6'
+}
