@@ -6,8 +6,8 @@ android {
         applicationId 'com.nezar.barq'
         minSdk 24
         targetSdk 34
-        versionCode 4
-        versionName '0.4'
+        versionCode 6
+        versionName '0.6'
     }
 }
 dependencies { implementation 'com.journeyapps:zxing-android-embedded:4.3.0' }

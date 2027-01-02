@@ -107,12 +107,10 @@ public class CameraActivity extends Activity implements SurfaceHolder.Callback {
         while (!s.isClosed() && wrong < 5) {
             try (Socket c = s.accept()) {
                 c.setSoTimeout(15000);
-                DataInputStream in = new DataInputStream(c.getInputStream());
-                DataOutputStream o = new DataOutputStream(new BufferedOutputStream(c.getOutputStream()));
-                boolean ok = in.readUTF().equals(code);
-                o.writeBoolean(ok);
-                o.flush();
-                if (!ok) { wrong++; continue; }
+                Secure.Link link = Secure.server(c, code);
+                if (link == null) { wrong++; continue; }
+                DataInputStream in = link.in;
+                DataOutputStream o = link.out;
                 c.setSoTimeout(0);
                 client = c;
                 out = o;
